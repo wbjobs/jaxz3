@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mvn -q -Dtest=PetReactiveServicesTest -DfailIfNoTests=false test)",
+      "Bash(mvn -version)",
+      "Bash(echo \"----- JAVA_HOME=$JAVA_HOME -----\")",
+      "Bash(java -version)",
+      "Read(//d/developSoftWare/Java/**)",
+      "Read(//c/Program Files/**)",
+      "Read(//c/Program Files/Microsoft/**)",
+      "Read(//e/claudeCoding/my-worktrees/jaxz3-5/opus-bench-jaxz3-5-opus-20260613-101357/$USERPROFILE/.jdks/**)",
+      "Bash(ls -d \"/c/Program Files/JetBrains/\"*/jbr)",
+      "Bash(ls -d \"/c/Program Files/Zulu/\"*)",
+      "Bash(ls -d \"/c/Program Files/Amazon Corretto/\"*)",
+      "Bash(ls -d \"/c/Program Files/Common Files/Oracle/Java/\"*)"
+    ]
+  }
+}

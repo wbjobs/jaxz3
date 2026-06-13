@@ -114,8 +114,28 @@ public class PetReactiveServices implements InitializingBean {
                    .map(MappingUtils::mapEntityAsPet);
     }
 
-    public Mono<Void> deletePetById(@NotNull UUID petId) {
-        return Mono.from(petDao.findByPetId(petId)).map(petDao::delete).then();
+    /**
+     * Delete a pet and every visit attached to it.
+     *
+     * Cassandra has no cross-table transaction, so the pet and its visits cannot
+     * be removed atomically. We first read and delete each visit of the pet and,
+     * only once they are all gone, we delete the pet itself. The ordering
+     * (visits then pet) is guaranteed with {@code flatMap}/{@code then} so we
+     * never leave orphaned visits (dirty data) behind.
+     *
+     * @param petId
+     *      unique pet identifier
+     * @return
+     *      {@code true} if a pet existed for this id and was deleted,
+     *      {@code false} otherwise. Visits, if any, are cleaned up in both cases.
+     */
+    public Mono<Boolean> deletePetById(@NotNull UUID petId) {
+        return Flux.from(visitDao.findAllVisitsForAPet(petId))
+                   .flatMap(visit -> Mono.from(visitDao.delete(visit)))
+                   .then(Mono.from(petDao.findByPetId(petId)))
+                   .flatMap(pet -> Mono.from(petDao.delete(pet))
+                                       .then(Mono.just(Boolean.TRUE)))
+                   .defaultIfEmpty(Boolean.FALSE);
     }
 
     // -- Operations on Pet List reference. 

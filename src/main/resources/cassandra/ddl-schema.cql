@@ -72,6 +72,15 @@ CREATE TABLE IF NOT EXISTS petclinic_visit_by_pet (
    PRIMARY KEY ((pet_id), visit_id)
 );
 
+/** Denormalized table for date-range queries on visits. */
+CREATE TABLE IF NOT EXISTS petclinic_visit_by_date (
+   visit_date  date,
+   visit_id    uuid,
+   pet_id      uuid,
+   description text,
+   PRIMARY KEY ((visit_date), visit_id)
+);
+
 INSERT INTO petclinic_reference_lists(list_name, values) 
 VALUES ('pet_type ', {'bird', 'cat', 'dog', 'lizard','hamster','snake'});
 

@@ -15,6 +15,7 @@ import javax.validation.constraints.NotBlank;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.samples.petclinic.utils.MappingUtils;
 import org.springframework.util.Assert;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -76,6 +78,36 @@ public class VisitReactiveController {
         @ApiResponse(code = 500, message= "Internal technical error") })
     public Flux<Visit> findAllVisits() {
         return visitService.findAllVisits();
+    }
+
+    /**
+     * Read all visits within a date range.
+     *
+     * @param start
+     *      start date (format yyyy/MM/dd)
+     * @param end
+     *      end date (format yyyy/MM/dd)
+     * @return
+     *   a {@link Flux} containing {@link Visit} matching the date range
+     */
+    @GetMapping(value = "/byDate", produces = APPLICATION_JSON_VALUE)
+    @ApiOperation(value= "Read all visits for a date range", response=Visit.class)
+    @ApiResponses({
+        @ApiResponse(code = 200, message= "List of visits for the date range (even if empty)"),
+        @ApiResponse(code = 400, message= "Invalid date format (expected yyyy/MM/dd)"),
+        @ApiResponse(code = 500, message= "Internal technical error") })
+    public Flux<Visit> findVisitsByDateRange(
+            @RequestParam("start")
+            @Parameter(required = true, example = "2020/01/01",
+                       description = "Start date (format yyyy/MM/dd)")
+            String start,
+            @RequestParam("end")
+            @Parameter(required = true, example = "2026/12/31",
+                       description = "End date (format yyyy/MM/dd)")
+            String end) {
+        return visitService.findVisitsByDateRange(
+                MappingUtils.string2LocalDate(start),
+                MappingUtils.string2LocalDate(end));
     }
 
     /**

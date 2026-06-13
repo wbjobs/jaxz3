@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mvn compile:*)",
+      "Bash(java -version)",
+      "Bash(mvn -version)",
+      "Bash(where java:*)",
+      "Bash(dir \"D:\\\\developSoftWare\\\\Java\")"
+    ]
+  }
+}

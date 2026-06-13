@@ -19,6 +19,7 @@ import org.springframework.samples.petclinic.vet.Vet;
 import org.springframework.samples.petclinic.vet.VetSpecialty;
 import org.springframework.samples.petclinic.vet.db.VetEntity;
 import org.springframework.samples.petclinic.visit.Visit;
+import org.springframework.samples.petclinic.visit.db.VisitByDateEntity;
 import org.springframework.samples.petclinic.visit.db.VisitEntity;
 
 /**
@@ -148,6 +149,21 @@ public class MappingUtils {
         return wb;
     }
     
+    /**
+     * Working with VISIT business domain.
+     *
+     * Map the VisitByDateEntity (dao layer) to web bean (exposition layer).
+     */
+    public static Visit mapEntityAsVisit(@NotNull VisitByDateEntity entity) {
+        Objects.requireNonNull(entity);
+        Visit wb = new Visit();
+        wb.setId(entity.getVisitId());
+        wb.setDescription(entity.getDescription());
+        wb.setDate(localDate2String(entity.getVisitDate()));
+        wb.setPet(new Pet(entity.getPetId()));
+        return wb;
+    }
+
     /**
      * Working with VISIT business domain.
      *

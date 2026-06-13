@@ -1,5 +1,6 @@
 package org.springframework.samples.petclinic.visit;
 
+import java.time.LocalDate;
 import java.util.UUID;
 
 import javax.validation.constraints.NotBlank;
@@ -8,6 +9,7 @@ import javax.validation.constraints.NotNull;
 import org.springframework.samples.petclinic.pet.db.PetReactiveDao;
 import org.springframework.samples.petclinic.utils.MappingUtils;
 import org.springframework.samples.petclinic.visit.db.VisitEntity;
+import org.springframework.samples.petclinic.visit.db.VisitByDateReactiveDao;
 import org.springframework.samples.petclinic.visit.db.VisitReactiveDao;
 import org.springframework.stereotype.Component;
 import org.springframework.validation.annotation.Validated;
@@ -27,16 +29,20 @@ public class VisitReactiveServices {
     
     /** Implementation of Crud operations for pets. */
     private PetReactiveDao petDao;
-    
+
     /** Implementation of Crud operations for visits. */
     private VisitReactiveDao visitDao;
-    
+
+    /** Implementation of date-range queries for visits. */
+    private VisitByDateReactiveDao visitByDateDao;
+
     /**
      * Visit services.
      */
-    public VisitReactiveServices(PetReactiveDao petDao, VisitReactiveDao visitDao) {
+    public VisitReactiveServices(PetReactiveDao petDao, VisitReactiveDao visitDao, VisitByDateReactiveDao visitByDateDao) {
         this.petDao = petDao;
         this.visitDao = visitDao;
+        this.visitByDateDao = visitByDateDao;
     }
     
     /**
@@ -90,5 +96,21 @@ public class VisitReactiveServices {
         return Mono.from(visitDao.findVisitById(visitId))
                    .map(visitDao::delete)
                    .then();
+    }
+
+    /**
+     * Retrieve all visits within a date range (inclusive).
+     *
+     * @param start
+     *      start date (inclusive)
+     * @param end
+     *      end date (inclusive)
+     * @return
+     *      a Flux of visits with pet information populated
+     */
+    public Flux<Visit> findVisitsByDateRange(@NotNull LocalDate start, @NotNull LocalDate end) {
+        return Flux.from(visitByDateDao.findVisitsByDateRange(start, end))
+                   .map(MappingUtils::mapEntityAsVisit)
+                   .flatMap(petDao::populatePetForVisit);
     }
 }

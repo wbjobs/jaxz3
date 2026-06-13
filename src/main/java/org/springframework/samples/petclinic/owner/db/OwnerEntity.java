@@ -31,6 +31,7 @@ public class OwnerEntity implements Serializable {
     public static final String OWNER_ATT_CITY       = "city";
     public static final String OWNER_ATT_TELEPHONE  = "telephone";
     public static final String OWNER_IDX_NAME       = "petclinic_idx_ownername";
+    public static final String OWNER_IDX_CITY       = "petclinic_idx_ownercity";
     
     @PartitionKey
     @CqlName(OWNER_ATT_ID)

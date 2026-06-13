@@ -9,6 +9,7 @@ import static org.springframework.samples.petclinic.owner.db.OwnerEntity.OWNER_A
 import static org.springframework.samples.petclinic.owner.db.OwnerEntity.OWNER_ATT_ID;
 import static org.springframework.samples.petclinic.owner.db.OwnerEntity.OWNER_ATT_LASTNAME;
 import static org.springframework.samples.petclinic.owner.db.OwnerEntity.OWNER_ATT_TELEPHONE;
+import static org.springframework.samples.petclinic.owner.db.OwnerEntity.OWNER_IDX_CITY;
 import static org.springframework.samples.petclinic.owner.db.OwnerEntity.OWNER_IDX_NAME;
 import static org.springframework.samples.petclinic.owner.db.OwnerEntity.OWNER_TABLE;
 
@@ -58,6 +59,10 @@ public interface OwnerReactiveDaoMapper {
         cqlSession.execute(createIndex(OWNER_IDX_NAME).ifNotExists()
                 .onTable(OWNER_TABLE)
                 .andColumn(OWNER_ATT_LASTNAME)
+                .build());
+        cqlSession.execute(createIndex(OWNER_IDX_CITY).ifNotExists()
+                .onTable(OWNER_TABLE)
+                .andColumn(OWNER_ATT_CITY)
                 .build());
     }
 }

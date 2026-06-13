@@ -111,6 +111,33 @@ public class OwnerReactiveController {
                             .map(ResponseEntity::ok)
                             .defaultIfEmpty(ResponseEntity.notFound().build());
     }
+
+    /**
+     * Stream complete owner information including all pets and their visits.
+     * Visit queries are batched with backpressure to avoid loading all at once.
+     * Each emission in the Flux adds another batch of pets/visits to the Owner.
+     *
+     * @param ownerId
+     *      unique identifier of the owner to export
+     * @return
+     *      a {@link Flux} streaming the Owner with progressively populated pets and visits,
+     *      or empty (404) if the owner does not exist
+     */
+    @GetMapping(value = "/{ownerId}/export", produces = APPLICATION_JSON_VALUE)
+    @ApiOperation(value = "Stream complete owner info with pets and visits", response = Owner.class)
+    @ApiResponses({
+        @ApiResponse(code = 200, message = "Owner data streamed successfully"),
+        @ApiResponse(code = 400, message = "The identifier was not a valid UUID"),
+        @ApiResponse(code = 404, message = "The owner does not exist in DB"),
+        @ApiResponse(code = 500, message = "Internal technical error") })
+    public Mono<ResponseEntity<Flux<Owner>>> exportOwner(@PathVariable("ownerId") @Parameter(
+            required = true, example = "1ff2fbd9-bbb0-4cc1-ba37-61966aa7c5e6",
+            description = "Unique identifier of an Owner") String ownerId) {
+        return ownerServices.ownerExists(ownerId)
+                .map(exists -> exists
+                        ? ResponseEntity.ok(ownerServices.exportOwnerById(ownerId))
+                        : ResponseEntity.notFound().build());
+    }
     
     /**
      * Create a {@link OwnerEntity} when we don't know the identifier.

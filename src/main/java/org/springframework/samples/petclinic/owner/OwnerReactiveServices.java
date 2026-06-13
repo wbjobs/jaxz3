@@ -28,6 +28,9 @@ import reactor.core.publisher.Mono;
 @Validated
 public class OwnerReactiveServices {
 
+    /** Max pets per batch when streaming export to control backpressure on visit queries. */
+    private static final int EXPORT_PET_BATCH_SIZE = 10;
+
     /** Implementation of Crud operations for owners. */
     private OwnerReactiveDao ownerDao;
     
@@ -140,6 +143,61 @@ public class OwnerReactiveServices {
                 .collect((Supplier<Set<Pet>>) HashSet::new, Set::add)
                 .doOnNext(wbo::setPets)
                 .map(set -> wbo);
+    }
+
+    /**
+     * Stream complete owner information including all pets and their visits.
+     * Uses batched visit queries with backpressure to avoid loading all visits at once.
+     * <p>
+     * The returned Flux emits progressive snapshots of the Owner: each emission adds
+     * another batch of pets (with visits populated) to the Owner's pet set.
+     * The final emission contains the fully populated Owner.
+     * If the owner has no pets, a single emission with an empty pet set is produced.
+     *
+     * @param ownerId unique owner identifier
+     * @return a Flux streaming the Owner with progressively populated pets/visits,
+     *         or empty if the owner does not exist
+     */
+    public Flux<Owner> exportOwnerById(@NotBlank String ownerId) {
+        return Mono.from(ownerDao.findById(UUID.fromString(ownerId)))
+                .map(MappingUtils::mapEntityAsOwner)
+                .flatMapMany(this::populateOwnerStream);
+    }
+
+    /**
+     * Lightweight check for owner existence without loading pets or visits.
+     *
+     * @param ownerId unique owner identifier
+     * @return true if the owner exists, false otherwise
+     */
+    public Mono<Boolean> ownerExists(@NotBlank String ownerId) {
+        return Mono.from(ownerDao.findById(UUID.fromString(ownerId)))
+                .hasElement();
+    }
+
+    /**
+     * Populate owner with pets and visits using batched queries for backpressure control.
+     * Pets are loaded in a single query (partitioned by owner_id), then buffered into
+     * batches of {@link #EXPORT_PET_BATCH_SIZE}. Each batch's visits are queried
+     * concurrently via flatMap (bounded concurrency), then the owner is emitted with
+     * the accumulated pet set.
+     * <p>
+     * If the owner has no pets, a single emission with an empty pet set is produced
+     * so that the caller can distinguish "owner with no pets" from "owner not found".
+     */
+    private Flux<Owner> populateOwnerStream(@NotNull Owner wbo) {
+        return Flux.from(petDao.findByOwnerId(wbo.getId()))
+                .map(MappingUtils::mapEntityAsPet)
+                .collectList()
+                .flatMapMany(petList -> Flux.fromIterable(petList)
+                        .buffer(EXPORT_PET_BATCH_SIZE)
+                        .concatMap(batch -> Flux.fromIterable(batch)
+                                .flatMap(pet -> visitDao.populateVisitsForPet(pet)
+                                        .doOnNext(p -> wbo.getPets().add(p)),
+                                        EXPORT_PET_BATCH_SIZE)
+                                .then(Mono.just(wbo)))
+                        .defaultIfEmpty(wbo)
+                );
     }
 
 }

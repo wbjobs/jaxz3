@@ -1,6 +1,7 @@
 package org.springframework.samples.petclinic.pet;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
@@ -137,6 +138,15 @@ public class PetReactiveServices implements InitializingBean {
 
     public Mono<Void> removePetType(String value) {
         return refDao.removeFromReferenceList(PET_TYPE, value);
+    }
+
+    /**
+     * Replace all existing pet types with the provided set.
+     * Pass an empty set to clear the list entirely.
+     */
+    public Mono<Void> replaceAllPetTypes(Set<String> newTypes) {
+        Set<String> safeTypes = (newTypes != null) ? newTypes : Collections.emptySet();
+        return refDao.saveList(PET_TYPE, safeTypes);
     }
 
     

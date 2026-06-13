@@ -103,4 +103,19 @@ public class PetTypeReactiveController {
                           .then(Mono.just(new ResponseEntity<Void>(HttpStatus.NO_CONTENT)));
     }
 
+    /**
+     * Replace the entire pet type reference list with the provided set.
+     * An empty set clears all pet types.
+     */
+    @PutMapping(value = "/batch", produces = APPLICATION_JSON_VALUE)
+    @ApiOperation(value = "Replace all pet types with the provided set")
+    @ApiResponses({
+        @ApiResponse(code = 204, message = "Pet types replaced successfully"),
+        @ApiResponse(code = 500, message = "Internal technical error")
+    })
+    public Mono<ResponseEntity<Void>> replaceAllPetTypes(@RequestBody Set<String> petTypes) {
+        return petServices.replaceAllPetTypes(petTypes)
+                          .then(Mono.just(new ResponseEntity<Void>(HttpStatus.NO_CONTENT)));
+    }
+
 }

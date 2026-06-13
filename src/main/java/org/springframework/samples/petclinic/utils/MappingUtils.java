@@ -19,6 +19,7 @@ import org.springframework.samples.petclinic.vet.Vet;
 import org.springframework.samples.petclinic.vet.VetSpecialty;
 import org.springframework.samples.petclinic.vet.db.VetEntity;
 import org.springframework.samples.petclinic.visit.Visit;
+import org.springframework.samples.petclinic.visit.db.VisitByDateEntity;
 import org.springframework.samples.petclinic.visit.db.VisitEntity;
 
 /**
@@ -156,6 +157,36 @@ public class MappingUtils {
     public static VisitEntity mapVisitAsEntity(@NotNull Visit wb) {
         Objects.requireNonNull(wb);
         VisitEntity v = new VisitEntity();
+        v.setVisitId(wb.getId());
+        v.setPetId(wb.getPet().getId());
+        v.setDescription(wb.getDescription());
+        v.setVisitDate(string2LocalDate(wb.getDate()));
+        return v;
+    }
+
+    /**
+     * Working with VISIT-BY-DATE business domain.
+     *
+     * Map the Entity (dao layer) to web bean (exposition layer).
+     */
+    public static Visit mapEntityAsVisit(@NotNull VisitByDateEntity entity) {
+        Objects.requireNonNull(entity);
+        Visit wb = new Visit();
+        wb.setId(entity.getVisitId());
+        wb.setDescription(entity.getDescription());
+        wb.setDate(localDate2String(entity.getVisitDate()));
+        wb.setPet(new Pet(entity.getPetId()));
+        return wb;
+    }
+
+    /**
+     * Working with VISIT-BY-DATE business domain.
+     *
+     * Map the web bean (exposition layer) to Entity (dao layer).
+     */
+    public static VisitByDateEntity mapVisitAsVisitByDateEntity(@NotNull Visit wb) {
+        Objects.requireNonNull(wb);
+        VisitByDateEntity v = new VisitByDateEntity();
         v.setVisitId(wb.getId());
         v.setPetId(wb.getPet().getId());
         v.setDescription(wb.getDescription());

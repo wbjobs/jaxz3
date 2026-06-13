@@ -6,6 +6,7 @@ DROP TABLE IF EXISTS petclinic_reference_lists;
 DROP TABLE IF EXISTS petclinic_owner;
 DROP TABLE IF EXISTS petclinic_pet_by_owner;
 DROP TABLE IF EXISTS petclinic_visit_by_pet;
+DROP TABLE IF EXISTS petclinic_visit_by_date;
 
 /** A vet can have multiple specialties. */
 CREATE TABLE IF NOT EXISTS petclinic_vet (
@@ -70,6 +71,15 @@ CREATE TABLE IF NOT EXISTS petclinic_visit_by_pet (
    visit_date  date,
    description text,
    PRIMARY KEY ((pet_id), visit_id)
+);
+
+/** Same visits, partitioned by day, to search visits within a date range. */
+CREATE TABLE IF NOT EXISTS petclinic_visit_by_date (
+   visit_date  date,
+   visit_id    uuid,
+   pet_id      uuid,
+   description text,
+   PRIMARY KEY ((visit_date), visit_id)
 );
 
 INSERT INTO petclinic_reference_lists(list_name, values) 

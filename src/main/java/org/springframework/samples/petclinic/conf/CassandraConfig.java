@@ -16,6 +16,9 @@ import org.springframework.samples.petclinic.pet.db.PetReactiveDaoMapperBuilder;
 import org.springframework.samples.petclinic.vet.db.VetReactiveDao;
 import org.springframework.samples.petclinic.vet.db.VetReactiveDaoMapper;
 import org.springframework.samples.petclinic.vet.db.VetReactiveDaoMapperBuilder;
+import org.springframework.samples.petclinic.visit.db.VisitByDateReactiveDao;
+import org.springframework.samples.petclinic.visit.db.VisitByDateReactiveDaoMapper;
+import org.springframework.samples.petclinic.visit.db.VisitByDateReactiveDaoMapperBuilder;
 import org.springframework.samples.petclinic.visit.db.VisitReactiveDao;
 import org.springframework.samples.petclinic.visit.db.VisitReactiveDaoMapper;
 import org.springframework.samples.petclinic.visit.db.VisitReactiveDaoMapperBuilder;
@@ -145,5 +148,17 @@ public class CassandraConfig {
         visitMapper.createSchema(cqlSession);
         VisitReactiveDao visitDao = visitMapper.visitDao(cqlSession.getKeyspace().get());
         return visitDao;
+    }
+
+    /**
+     * Initialized {@link VisitByDateReactiveDao} as a Spring Singleton.
+     * It backs the search of visits by date range (table petclinic_visit_by_date).
+     */
+    @Bean
+    public VisitByDateReactiveDao visitByDateDao(CqlSession cqlSession) {
+        VisitByDateReactiveDaoMapper visitByDateMapper =
+                new VisitByDateReactiveDaoMapperBuilder(cqlSession).build();
+        visitByDateMapper.createSchema(cqlSession);
+        return visitByDateMapper.visitByDateDao(cqlSession.getKeyspace().get());
     }
 }

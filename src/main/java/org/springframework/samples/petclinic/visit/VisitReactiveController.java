@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -102,6 +103,36 @@ public class VisitReactiveController {
         return visitService.findVisitById(visitId)
                            .map(ResponseEntity::ok)
                            .defaultIfEmpty(ResponseEntity.notFound().build());
+    }
+
+    /**
+     * Search visits occurring within a date range (inclusive on both ends).
+     *
+     * @param start
+     *      start date (inclusive), format yyyy/MM/dd
+     * @param end
+     *      end date (inclusive), format yyyy/MM/dd
+     * @return
+     *      a {@link Flux} of matching {@link Visit} (even if empty)
+     */
+    @GetMapping(value = "/byDate", produces = APPLICATION_JSON_VALUE)
+    @ApiOperation(value= "Search visits occurring within a date range (inclusive)", response=Visit.class)
+    @ApiResponses({
+        @ApiResponse(code = 200, message= "List of visits in the range (even if empty)"),
+        @ApiResponse(code = 400, message= "start or end was not a valid yyyy/MM/dd date"),
+        @ApiResponse(code = 500, message= "Internal technical error") })
+    public Flux<Visit> findVisitsByDate(
+            @NotBlank
+            @RequestParam("start")
+            @Parameter(required = true, example = "2020/01/01",
+                       description = "Start date of the range (inclusive), format yyyy/MM/dd")
+            String start,
+            @NotBlank
+            @RequestParam("end")
+            @Parameter(required = true, example = "2020/12/31",
+                       description = "End date of the range (inclusive), format yyyy/MM/dd")
+            String end) {
+        return visitService.findVisitsByDate(start, end);
     }
     
     /**

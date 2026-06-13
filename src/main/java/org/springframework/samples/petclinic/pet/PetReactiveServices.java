@@ -114,8 +114,14 @@ public class PetReactiveServices implements InitializingBean {
                    .map(MappingUtils::mapEntityAsPet);
     }
 
-    public Mono<Void> deletePetById(@NotNull UUID petId) {
-        return Mono.from(petDao.findByPetId(petId)).map(petDao::delete).then();
+    public Mono<Boolean> deletePetById(@NotNull UUID petId) {
+        return Mono.from(petDao.findByPetId(petId))
+                   .flatMap(petEntity ->
+                       Flux.from(visitDao.findAllVisitsForAPet(petId))
+                           .flatMap(visit -> Mono.from(visitDao.delete(visit)).then())
+                           .then(Mono.from(petDao.delete(petEntity)))
+                           .then())
+                   .thenReturn(true);
     }
 
     // -- Operations on Pet List reference. 

@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ls mvnw* pom.xml)",
+      "Bash(./mvnw -o -q -DskipTests compile)",
+      "Bash(echo \"EXIT=$PIPESTATUS[0]\")",
+      "Bash(command -v mvn)",
+      "Bash(mvn -version)",
+      "Bash(mvn -o -DskipTests -Dmaven.test.skip=true compile)",
+      "Bash(else echo:*)",
+      "Read(//e/claudeCoding/my-worktrees/jaxz3-3/opus-bench-jaxz3-3-opus-20260613-101357/**)",
+      "Bash(fi)",
+      "Bash(export JAVA_HOME=\"/d/developSoftWare/IntelliJ IDEA 2023.2.4/jbr\")",
+      "Bash(export MAVEN_OPTS=\"--add-opens jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED --add-opens jdk.compiler/com.sun.tools.javac.code=ALL-UNNAMED --add-opens jdk.compiler/com.sun.tools.javac.comp=ALL-UNNAMED --add-opens jdk.compiler/com.sun.tools.javac.file=ALL-UNNAMED --add-opens jdk.compiler/com.sun.tools.javac.jvm=ALL-UNNAMED --add-opens jdk.compiler/com.sun.tools.javac.main=ALL-UNNAMED --add-opens jdk.compiler/com.sun.tools.javac.model=ALL-UNNAMED --add-opens jdk.compiler/com.sun.tools.javac.parser=ALL-UNNAMED --add-opens jdk.compiler/com.sun.tools.javac.processing=ALL-UNNAMED --add-opens jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED --add-opens jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED\")",
+      "Bash(mvn -o -DskipTests compile)"
+    ]
+  }
+}

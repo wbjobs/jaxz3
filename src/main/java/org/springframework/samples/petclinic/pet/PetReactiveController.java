@@ -154,6 +154,37 @@ public class PetReactiveController {
     }
     
     /**
+     * Transfer a pet to another owner. The pet is upserted under the new owner and then removed
+     * from the previous one (see {@link PetReactiveServices#transferPet}).
+     *
+     * @param petId
+     *      identifier of the pet to transfer
+     * @param newOwnerId
+     *      identifier of the owner receiving the pet
+     * @return
+     *      the transferred pet, or a 404 response if no pet exists for the identifier
+     */
+    @PutMapping(value = "/{petId}/transfer/{newOwnerId}", produces = APPLICATION_JSON_VALUE)
+    @ApiOperation(value= "Transfer a pet to another owner (upsert under new owner, then delete old)",
+                  response=Pet.class)
+    @ApiResponses({
+        @ApiResponse(code = 200, message= "The pet has been transferred and is returned"),
+        @ApiResponse(code = 400, message= "petId or newOwnerId was not a valid UUID"),
+        @ApiResponse(code = 404, message= "No pet exists for the provided petId"),
+        @ApiResponse(code = 500, message= "Internal technical error") })
+    public Mono<ResponseEntity<Pet>> transferPet(
+            @PathVariable("petId")
+            @Parameter(required = true, example = "1ff2fbd9-bbb0-4cc1-ba37-61966aa7c5e6",
+                       description = "Unique identifier of the pet to transfer") @NotBlank String petId,
+            @PathVariable("newOwnerId")
+            @Parameter(required = true, example = "1ff2fbd9-bbb0-4cc1-ba37-61966aa7c5e6",
+                       description = "Unique identifier of the new owner") @NotBlank String newOwnerId) {
+        return petServices.transferPet(UUID.fromString(petId), UUID.fromString(newOwnerId))
+                          .map(ResponseEntity::ok)
+                          .defaultIfEmpty(ResponseEntity.notFound().build());
+    }
+
+    /**
      * Delete a pet by its unique identifier.
      *
      * @param petId

@@ -118,6 +118,46 @@ public class PetReactiveServices implements InitializingBean {
         return Mono.from(petDao.findByPetId(petId)).map(petDao::delete).then();
     }
 
+    /**
+     * Transfer a pet to another owner.
+     *
+     * The partition key of {@code petclinic_pet_by_owner} is the owner id, so a pet cannot be
+     * "moved" with an in-place update: we write the pet under the new owner and then delete the
+     * row stored under the previous owner.
+     *
+     * There is no cross-partition transaction in Cassandra, so the two writes are sequenced in a
+     * fail-safe order: the new row is created FIRST and the old row is removed AFTER. If the delete
+     * fails, the pet simply exists under both owners (a recoverable duplicate, never a loss). Both
+     * writes are idempotent on the stable pet id, so replaying this call reconciles the state.
+     *
+     * @param petId
+     *      identifier of the pet to transfer
+     * @param newOwnerId
+     *      identifier of the owner receiving the pet
+     * @return
+     *      the transferred pet, or empty if no pet exists for {@code petId}
+     */
+    public Mono<Pet> transferPet(@NotNull UUID petId, @NotNull UUID newOwnerId) {
+        return Mono.from(petDao.findByPetId(petId))
+                   .flatMap(current -> {
+                       // Transferring to the current owner targets the same primary key: an upsert
+                       // followed by a delete would remove the pet, so short-circuit to a no-op.
+                       if (newOwnerId.equals(current.getOwnerId())) {
+                           return Mono.just(current);
+                       }
+                       PetEntity moved = new PetEntity();
+                       moved.setOwnerId(newOwnerId);
+                       moved.setPetId(current.getPetId());
+                       moved.setPetType(current.getPetType());
+                       moved.setName(current.getName());
+                       moved.setBirthDate(current.getBirthDate());
+                       return Mono.from(petDao.upsert(moved))
+                                  .flatMap(rs -> Mono.from(petDao.delete(current)))
+                                  .thenReturn(moved);
+                   })
+                   .map(MappingUtils::mapEntityAsPet);
+    }
+
     // -- Operations on Pet List reference. 
     
     public Mono<Set<String>> listPetType() {

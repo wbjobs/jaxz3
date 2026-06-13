@@ -152,7 +152,35 @@ public class PetReactiveController {
       return petServices.createPet(pet)
                         .map(created -> mapPetAsHttpResponse(uc, created));
     }
-    
+
+    /**
+     * Transfer a pet from its current owner to a new owner.
+     *
+     * Since owner_id is the partition key in Cassandra, this involves
+     * inserting under the new owner and deleting from the old owner.
+     *
+     * @param petId       unique identifier of the pet
+     * @param newOwnerId  unique identifier of the new owner
+     * @return the transferred pet with updated owner reference
+     */
+    @PutMapping(value = "/{petId}/transfer/{newOwnerId}", produces = APPLICATION_JSON_VALUE)
+    @ApiOperation(value = "Transfer a pet to a different owner", response = Pet.class)
+    @ApiResponses({
+        @ApiResponse(code = 200, message = "The pet has been transferred"),
+        @ApiResponse(code = 400, message = "Invalid UUID or pet not found"),
+        @ApiResponse(code = 500, message = "Internal technical error") })
+    public Mono<ResponseEntity<Pet>> transferPet(
+            @PathVariable("petId") @NotBlank
+            @Parameter(required = true, example = "1ff2fbd9-bbb0-4cc1-ba37-61966aa7c5e6",
+                       description = "Unique identifier of the pet") String petId,
+            @PathVariable("newOwnerId") @NotBlank
+            @Parameter(required = true, example = "a5b3c1d2-e4f5-6789-abcd-ef0123456789",
+                       description = "Unique identifier of the new owner") String newOwnerId) {
+        return petServices.transferPet(UUID.fromString(petId), UUID.fromString(newOwnerId))
+                          .map(ResponseEntity::ok)
+                          .defaultIfEmpty(ResponseEntity.notFound().build());
+    }
+
     /**
      * Delete a pet by its unique identifier.
      *

@@ -9,6 +9,8 @@ import java.util.stream.Collectors;
 
 import javax.validation.constraints.NotNull;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.samples.petclinic.pet.db.PetEntity;
 import org.springframework.samples.petclinic.pet.db.PetReactiveDao;
@@ -30,7 +32,10 @@ import reactor.core.publisher.Mono;
 @Component
 @Validated
 public class PetReactiveServices implements InitializingBean {
-    
+
+    /** Logger for this class. */
+    private static final Logger log = LoggerFactory.getLogger(PetReactiveServices.class);
+
     /** Implementation of Crud for pets. */
     private PetReactiveDao petDao;
     
@@ -116,6 +121,55 @@ public class PetReactiveServices implements InitializingBean {
 
     public Mono<Void> deletePetById(@NotNull UUID petId) {
         return Mono.from(petDao.findByPetId(petId)).map(petDao::delete).then();
+    }
+
+    /**
+     * Transfer a pet from its current owner to a new owner.
+     *
+     * Since owner_id is the partition key of petclinic_pet_by_owner,
+     * we cannot simply UPDATE the partition key. Instead we:
+     * 1. Look up the current pet (to get the old owner_id / full primary key)
+     * 2. Upsert a new row under the new owner
+     * 3. Delete the old row from the previous owner's partition
+     *
+     * There is no cross-table transaction. If the delete fails after a successful
+     * upsert, a ghost row remains under the old owner and can be cleaned up later.
+     * This "upsert-first" strategy ensures the pet is never lost entirely.
+     *
+     * @param petId       unique identifier of the pet to transfer
+     * @param newOwnerId  unique identifier of the new owner
+     * @return the transferred Pet with visits populated
+     */
+    public Mono<Pet> transferPet(@NotNull UUID petId, @NotNull UUID newOwnerId) {
+        Objects.requireNonNull(petId);
+        Objects.requireNonNull(newOwnerId);
+        return Mono.from(petDao.findByPetId(petId))
+                   .switchIfEmpty(Mono.error(new IllegalArgumentException(
+                       "Pet not found: " + petId)))
+                   .flatMap(oldEntity -> {
+                       // Build new entity with updated owner_id
+                       PetEntity newEntity = new PetEntity();
+                       newEntity.setPetId(oldEntity.getPetId());
+                       newEntity.setOwnerId(newOwnerId);
+                       newEntity.setName(oldEntity.getName());
+                       newEntity.setPetType(oldEntity.getPetType());
+                       newEntity.setBirthDate(oldEntity.getBirthDate());
+                       // Upsert under new owner first, then delete old row
+                       return Mono.from(petDao.upsert(newEntity))
+                                  .map(rr -> newEntity)
+                                  .flatMap(inserted ->
+                                      Mono.from(petDao.delete(oldEntity))
+                                          .onErrorResume(deleteErr -> {
+                                              log.warn("Transfer of pet {} succeeded but delete of old row "
+                                                     + "under owner {} failed. Ghost row may remain.",
+                                                       petId, oldEntity.getOwnerId(), deleteErr);
+                                              return Mono.empty();
+                                          })
+                                          .thenReturn(inserted)
+                                  );
+                   })
+                   .map(MappingUtils::mapEntityAsPet)
+                   .flatMap(visitDao::populateVisitsForPet);
     }
 
     // -- Operations on Pet List reference. 

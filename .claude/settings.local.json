@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mvn compile:*)",
+      "Bash(java:*)",
+      "Bash(findstr /I \"source target release java\")"
+    ]
+  }
+}

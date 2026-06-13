@@ -142,6 +142,57 @@ public class VetReactiveServices implements InitializingBean {
         return removeVetSpecialty(oldValue).then(addVetSpecialty(newValue));
     }
 
-    
-    
+    // --- Assign / remove a specialty to a given Vet ---
+
+    /**
+     * Assign a specialty to a vet.
+     *
+     * We read the full {@link VetEntity}, add the specialty to its collection and
+     * upsert the whole entity back. Upserting the complete entity (and not only the
+     * specialties column) guarantees the other fields (first name, last name) are
+     * not overwritten with null.
+     *
+     * @param vetId
+     *      unique vet identifier
+     * @param specialty
+     *      specialty code to assign
+     * @return
+     *      Mono with the updated vet, or empty if the vet does not exist
+     */
+    public Mono<Vet> assignSpecialty(@NotBlank String vetId, @NotBlank String specialty) {
+        return Mono.from(vetDao.findById(UUID.fromString(vetId)))
+                   .flatMap(entity -> {
+                       if (entity.getSpecialties() == null) {
+                           entity.setSpecialties(new HashSet<>());
+                       }
+                       entity.getSpecialties().add(specialty);
+                       return Mono.from(vetDao.upsert(entity)).thenReturn(entity);
+                   })
+                   .map(MappingUtils::mapEntityAsVet);
+    }
+
+    /**
+     * Remove a specialty from a vet.
+     *
+     * We read the full {@link VetEntity}, remove the specialty from its collection and
+     * upsert the whole entity back so the other fields are preserved.
+     *
+     * @param vetId
+     *      unique vet identifier
+     * @param specialty
+     *      specialty code to remove
+     * @return
+     *      Mono with the updated vet, or empty if the vet does not exist
+     */
+    public Mono<Vet> removeSpecialty(@NotBlank String vetId, @NotBlank String specialty) {
+        return Mono.from(vetDao.findById(UUID.fromString(vetId)))
+                   .flatMap(entity -> {
+                       if (entity.getSpecialties() != null) {
+                           entity.getSpecialties().remove(specialty);
+                       }
+                       return Mono.from(vetDao.upsert(entity)).thenReturn(entity);
+                   })
+                   .map(MappingUtils::mapEntityAsVet);
+    }
+
 }

@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./mvnw.cmd -Dtest=VetReactiveServicesTest test)",
+      "Bash(mvn -v)",
+      "Bash(echo $JAVA_HOME)",
+      "Read(//d/developSoftWare/Java/**)",
+      "Read(//c//**)",
+      "Bash(curl -sI --max-time 15 https://repo.maven.apache.org/maven2/io/projectreactor/reactor-test/)",
+      "Read(//c/Users/61910/**)",
+      "Read(//c/Users/61910/AppData/Local/JetBrains/Toolbox/**)",
+      "Read(//d/developSoftWare/**)",
+      "Read(//c/Users/61910/.sdkman/candidates/**)",
+      "Bash(ls -d /d/developSoftWare/Java/jdk-1*)",
+      "Bash(ls -d /d/developSoftWare/Java/jdk1[17]*)",
+      "Bash(JBR=\"/d/developSoftWare/IntelliJ IDEA 2023.2.4/jbr\")",
+      "Read(//e/claudeCoding/my-worktrees/jaxz3-6/opus-bench-jaxz3-6-opus-20260613-101357/$JBR/**)",
+      "Bash(\"$JBR/bin/java\" -version)",
+      "Bash(\"$JBR/bin/javac\" -version)",
+      "Bash(export 'JAVA_HOME=D:/developSoftWare/IntelliJ IDEA 2023.2.4/jbr')",
+      "Bash(mvn -Dtest=VetReactiveServicesTest -DfailIfNoTests=false test)",
+      "Bash(echo EXIT=$?)",
+      "Bash(export 'MAVEN_OPTS=--add-opens jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED --add-opens jdk.compiler/com.sun.tools.javac.code=ALL-UNNAMED --add-opens jdk.compiler/com.sun.tools.javac.comp=ALL-UNNAMED --add-opens jdk.compiler/com.sun.tools.javac.file=ALL-UNNAMED --add-opens jdk.compiler/com.sun.tools.javac.main=ALL-UNNAMED --add-opens jdk.compiler/com.sun.tools.javac.model=ALL-UNNAMED --add-opens jdk.compiler/com.sun.tools.javac.parser=ALL-UNNAMED --add-opens jdk.compiler/com.sun.tools.javac.processing=ALL-UNNAMED --add-opens jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED --add-opens jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED --add-opens jdk.compiler/com.sun.tools.javac.jvm=ALL-UNNAMED')",
+      "Bash(mvn -Dtest=VetReactiveServicesTest -DfailIfNoTests=false -DargLine=-Dnet.bytebuddy.experimental=true test)",
+      "Bash(grep -nE:*)"
+    ]
+  }
+}

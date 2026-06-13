@@ -7,6 +7,7 @@ import static com.datastax.oss.driver.api.querybuilder.QueryBuilder.update;
 import static com.datastax.oss.driver.api.querybuilder.SchemaBuilder.createTable;
 
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import javax.annotation.PreDestroy;
 
@@ -36,9 +37,12 @@ public class ReferenceListReactiveDao implements InitializingBean {
     public static final String REFLIST_ATT_LISTNAME  = "list_name";
     public static final String REFLIST_ATT_VALUES    = "values";
     
+    /** Local cache: listName -> Mono of its values. Mono.cache() prevents stampeding herd. */
+    private final ConcurrentHashMap<String, Mono<Set<String>>> localCache = new ConcurrentHashMap<>();
+
     /** Explicit usage of the CqlSession. */
     private CqlSession          cqlSession   = null;
-    private PreparedStatement   psReadList   = null;  
+    private PreparedStatement   psReadList   = null;
     private PreparedStatement   psUpsertList = null;
     
     /**
@@ -111,7 +115,8 @@ public class ReferenceListReactiveDao implements InitializingBean {
      */
     public Mono<Void> saveList(String listName, Set<String> values) {
         return Mono.from(cqlSession.executeReactive(psUpsertList.bind(listName, values)))
-                   .then();
+                   .then()
+                   .doOnSuccess(v -> localCache.remove(listName));
     }
     
     /**
@@ -123,8 +128,10 @@ public class ReferenceListReactiveDao implements InitializingBean {
      *      list of values
      */
     public Mono<Set<String>> findReferenceList(String listName) {
-        return Mono.from(cqlSession.executeReactive(psReadList.bind(listName)))
-                   .map(rr -> rr.getSet(REFLIST_ATT_VALUES, String.class));
+        return localCache.computeIfAbsent(listName, name ->
+                Mono.from(cqlSession.executeReactive(psReadList.bind(name)))
+                    .map(rr -> rr.getSet(REFLIST_ATT_VALUES, String.class))
+                    .cache());
     }
     
     /**
@@ -141,7 +148,9 @@ public class ReferenceListReactiveDao implements InitializingBean {
         return Mono.fromDirect(cqlSession.executeReactive(update(REFLIST_TABLE)
                 .appendSetElement(REFLIST_ATT_VALUES, literal(newValue))
                 .whereColumn(REFLIST_ATT_LISTNAME).isEqualTo(literal(listName))
-                .build())).then(Mono.just(newValue));
+                .build()))
+                .then(Mono.just(newValue))
+                .doOnSuccess(v -> localCache.remove(listName));
     }
     
     /**
@@ -158,7 +167,9 @@ public class ReferenceListReactiveDao implements InitializingBean {
         return Mono.from(cqlSession.executeReactive(update(REFLIST_TABLE)
                 .removeSetElement(REFLIST_ATT_VALUES, literal(valueToDelete))
                 .whereColumn(REFLIST_ATT_LISTNAME).isEqualTo(literal(listName))
-                .build())).then();
+                .build()))
+                .then()
+                .doOnSuccess(v -> localCache.remove(listName));
     }
 
 }

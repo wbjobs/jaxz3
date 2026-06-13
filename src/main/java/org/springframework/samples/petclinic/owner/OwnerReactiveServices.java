@@ -8,6 +8,7 @@ import java.util.function.Supplier;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.samples.petclinic.owner.db.OwnerEntity;
 import org.springframework.samples.petclinic.owner.db.OwnerReactiveDao;
 import org.springframework.samples.petclinic.pet.Pet;
@@ -16,6 +17,7 @@ import org.springframework.samples.petclinic.utils.MappingUtils;
 import org.springframework.samples.petclinic.visit.db.VisitReactiveDao;
 import org.springframework.stereotype.Component;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.server.ResponseStatusException;
 
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -27,6 +29,13 @@ import reactor.core.publisher.Mono;
 @Component
 @Validated
 public class OwnerReactiveServices {
+
+    /**
+     * Max number of pets whose visits are loaded concurrently during a full owner
+     * export. Bounding the flatMap concurrency applies backpressure so the visit
+     * sub-queries are processed in batches instead of all being issued at once.
+     */
+    private static final int EXPORT_VISIT_CONCURRENCY = 4;
 
     /** Implementation of Crud operations for owners. */
     private OwnerReactiveDao ownerDao;
@@ -92,6 +101,28 @@ public class OwnerReactiveServices {
     }
 
     /**
+     * Export an owner together with the full tree of dependent data (pets and their
+     * visits) as a reactive stream.
+     *
+     * This reuses the same loading strategy as {@link #populateOwner(Owner)} but exposes
+     * the result as a {@link Flux} so the response can be streamed. When the identifier
+     * does not match any owner a {@link ResponseStatusException} with status 404 is raised
+     * before any element is emitted.
+     *
+     * @param ownerId
+     *      unique owner identifier
+     * @return
+     *      a {@link Flux} emitting the populated owner, or a 404 error if it does not exist
+     */
+    public Flux<Owner> exportOwnerById(@NotBlank String ownerId) {
+        return Mono.from(ownerDao.findById(UUID.fromString(ownerId)))
+                   .map(MappingUtils::mapEntityAsOwner)
+                   .switchIfEmpty(Mono.error(new ResponseStatusException(
+                           HttpStatus.NOT_FOUND, "Owner not found: " + ownerId)))
+                   .flatMapMany(this::streamOwnerExport);
+    }
+
+    /**
      * Insert a new Owner in the database.
      * 
      * @return
@@ -140,6 +171,25 @@ public class OwnerReactiveServices {
                 .collect((Supplier<Set<Pet>>) HashSet::new, Set::add)
                 .doOnNext(wbo::setPets)
                 .map(set -> wbo);
+    }
+
+    /**
+     * Streaming variant of {@link #populateOwner(Owner)} used by the export endpoint.
+     *
+     * The pet-to-visit fan-out uses a bounded flatMap concurrency
+     * ({@link #EXPORT_VISIT_CONCURRENCY}) so that, for owners with many pets and visits,
+     * the visit sub-queries are processed in batches under backpressure rather than all
+     * being issued at once. The fully populated owner is emitted as a single-element
+     * {@link Flux} so the controller can stream the result.
+     */
+    private Flux<Owner> streamOwnerExport(@NotNull Owner wbo) {
+        return Flux.from(petDao.findByOwnerId(wbo.getId()))
+                .map(MappingUtils::mapEntityAsPet)
+                .flatMap(visitDao::populateVisitsForPet, EXPORT_VISIT_CONCURRENCY)
+                .collect((Supplier<Set<Pet>>) HashSet::new, Set::add)
+                .doOnNext(wbo::setPets)
+                .map(set -> wbo)
+                .flux();
     }
 
 }

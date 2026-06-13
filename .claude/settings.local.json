@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./mvnw -q -DskipTests compile)",
+      "Bash(mvn -version)",
+      "Bash(mvn -q -DskipTests -o compile)",
+      "Bash(export JAVA_HOME=\"D:/developSoftWare/IntelliJ IDEA 2023.2.4/jbr\" echo \"=== JBR version ===\")",
+      "Bash(\"$JAVA_HOME/bin/java\" -version 2)",
+      "Bash(1 echo:*)",
+      "Bash(export JAVA_HOME=\"D:/developSoftWare/IntelliJ IDEA 2023.2.4/jbr\" export MAVEN_OPTS=\"--add-opens jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED --add-opens jdk.compiler/com.sun.tools.javac.code=ALL-UNNAMED --add-opens jdk.compiler/com.sun.tools.javac.comp=ALL-UNNAMED --add-opens jdk.compiler/com.sun.tools.javac.file=ALL-UNNAMED --add-opens jdk.compiler/com.sun.tools.javac.main=ALL-UNNAMED --add-opens jdk.compiler/com.sun.tools.javac.model=ALL-UNNAMED --add-opens jdk.compiler/com.sun.tools.javac.parser=ALL-UNNAMED --add-opens jdk.compiler/com.sun.tools.javac.processing=ALL-UNNAMED --add-opens jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED --add-opens jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED --add-opens jdk.compiler/com.sun.tools.javac.jvm=ALL-UNNAMED\" cd \"E:\\\\claudeCoding\\\\my-worktrees\\\\jaxz3-7\\\\opus-bench-jaxz3-7-opus-20260613-101357\")"
+    ]
+  }
+}

@@ -113,6 +113,30 @@ public class OwnerReactiveController {
     }
     
     /**
+     * Export the full information of an owner (including pets and their visits) as a
+     * reactive stream. The result is exposed as a {@link Flux} of {@link Owner} so the
+     * response is produced reactively with backpressure rather than being buffered eagerly.
+     *
+     * @param ownerId
+     *      unique identifier as a String, to be converted in {@link UUID}.
+     * @return
+     *      a {@link Flux} streaming the owner populated with pets and visits; a 404 is
+     *      returned when the identifier does not exist.
+     */
+    @GetMapping(value = "/{ownerId}/export", produces = APPLICATION_JSON_VALUE)
+    @ApiOperation(value= "Export full owner information (pets and visits) as a stream", response=Owner.class)
+    @ApiResponses({
+        @ApiResponse(code = 200, message= "the identifier exists and the owner is streamed with pets and visits"),
+        @ApiResponse(code = 400, message= "The identifier was not a valid UUID"),
+        @ApiResponse(code = 404, message= "the identifier does not exist in DB"),
+        @ApiResponse(code = 500, message= "Internal technical error") })
+    public Flux<Owner> exportOwner(@PathVariable("ownerId") @Parameter(
+               required = true, example = "1ff2fbd9-bbb0-4cc1-ba37-61966aa7c5e6",
+               description = "Unique identifier of an Owner") String ownerId) {
+        return ownerServices.exportOwnerById(ownerId);
+    }
+
+    /**
      * Create a {@link OwnerEntity} when we don't know the identifier.
      *
      * @param request

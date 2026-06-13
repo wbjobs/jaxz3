@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./mvnw -q -o compile)",
+      "Bash(echo \"OFFLINE_FAILED_EXIT_$?\")",
+      "Bash(mvn -v)",
+      "Bash(mvn -o -q compile)",
+      "Bash(echo \"EXIT=$PIPESTATUS[0]\")",
+      "Bash(mvn -o -q dependency:build-classpath -Dmdep.outputFile=cp.txt)",
+      "Bash(mvn -o -q compile -Djava.version=8)",
+      "Read(//e/claudeCoding/my-worktrees/jaxz3-8/opus-bench-jaxz3-8-opus-20260613-101357/$HOME/.m2/**)",
+      "Bash(for p:*)",
+      "Bash(do echo:*)",
+      "Read(//e/claudeCoding/my-worktrees/jaxz3-8/opus-bench-jaxz3-8-opus-20260613-101357/**)",
+      "Bash(done)"
+    ]
+  }
+}

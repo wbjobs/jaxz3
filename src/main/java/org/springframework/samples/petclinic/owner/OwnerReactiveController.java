@@ -73,6 +73,24 @@ public class OwnerReactiveController {
     public Flux<Owner> searchOwnersByName(@PathVariable("lastName") String searchString) {
        return ownerServices.findOwnersByName(searchString);
     }
+
+    /**
+     * Search owners by their city leveraging a secondary index.
+     * The result having multiple outputs lead to use of Reactor object Flux<T>.
+     *
+     * @param city
+     *      input term from user
+     * @return
+     *      list of Owners (with their Pets) living in the given city
+     */
+    @GetMapping(value = "/*/city/{city}", produces = APPLICATION_JSON_VALUE)
+    @ApiOperation(value= "Search owners by their city", response=Owner.class)
+    @ApiResponses({
+        @ApiResponse(code = 200, message= "List of owners matching the city"),
+        @ApiResponse(code = 500, message= "Internal technical error") })
+    public Flux<Owner> searchOwnersByCity(@PathVariable("city") String city) {
+       return ownerServices.findOwnersByCity(city);
+    }
     
     /**
      * Read all owners from database.

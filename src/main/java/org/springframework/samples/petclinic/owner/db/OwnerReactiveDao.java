@@ -1,6 +1,7 @@
 package org.springframework.samples.petclinic.owner.db;
 
 import static com.datastax.oss.driver.api.mapper.entity.saving.NullSavingStrategy.DO_NOT_SET;
+import static org.springframework.samples.petclinic.owner.db.OwnerEntity.OWNER_ATT_CITY;
 import static org.springframework.samples.petclinic.owner.db.OwnerEntity.OWNER_ATT_LASTNAME;
 
 import java.util.UUID;
@@ -55,6 +56,13 @@ public interface OwnerReactiveDao {
      */
     @Select(customWhereClause = OWNER_ATT_LASTNAME + "= :ownerLastname")
     Flux<OwnerEntity> searchByOwnerName(String ownerLastname);
+
+    /**
+     * Retrieve all owners matching the city clause. As this column
+     * is not part of the primary key a secondary index has been created.
+     */
+    @Select(customWhereClause = OWNER_ATT_CITY + "= :ownerCity")
+    Flux<OwnerEntity> searchByCity(String ownerCity);
     
     /**
      * Upsert owner record.

@@ -1,5 +1,6 @@
 DROP INDEX IF EXISTS petclinic_idx_vetname;
 DROP INDEX IF EXISTS petclinic_idx_ownername;
+DROP INDEX IF EXISTS petclinic_idx_ownercity;
 DROP TABLE IF EXISTS petclinic_vet;
 DROP TABLE IF EXISTS petclinic_vet_by_specialty;
 DROP TABLE IF EXISTS petclinic_reference_lists;
@@ -55,6 +56,9 @@ CREATE TABLE IF NOT EXISTS petclinic_owner (
 
 /** We could search veterinarians by their names. */
 CREATE INDEX IF NOT EXISTS petclinic_idx_ownername ON petclinic_owner(last_name);
+
+/** We could also search owners by their city. */
+CREATE INDEX IF NOT EXISTS petclinic_idx_ownercity ON petclinic_owner(city);
 
 CREATE TABLE IF NOT EXISTS petclinic_pet_by_owner (
   owner_id   uuid,

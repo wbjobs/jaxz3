@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./mvnw -o compile)",
+      "Bash(mvn -version)",
+      "Bash(mvn -o clean compile)",
+      "Bash(mvn -o clean compile -Djava.version=8)",
+      "Bash(for d:*)",
+      "Bash(do ls:*)",
+      "Read(//e/claudeCoding/my-worktrees/jaxz3-1/opus-bench-jaxz3-1-opus-20260613-101357/$d/**)",
+      "Bash(done)"
+    ]
+  }
+}

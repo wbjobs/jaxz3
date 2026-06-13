@@ -63,6 +63,24 @@ public class OwnerReactiveServices {
         return Flux.from(ownerDao.searchByOwnerName(searchString)) // look for entities
                    .map(MappingUtils::mapEntityAsOwner);           // and map for exposition layer
     }
+
+    /**
+     * Retrieve owners living in a given city leveraging a secondary index.
+     *
+     * As city is not the partition key we used a secondary index for the
+     * implementation. Each matching owner is then populated with its Pets.
+     *
+     * @param city
+     *      city search expression
+     *
+     * @return
+     *      a Flux (reactor) with the stream of Owners (with their Pets).
+     */
+    public Flux<Owner> findOwnersByCity(@NotBlank String city) {
+        return Flux.from(ownerDao.searchByCity(city))      // look for entities
+                   .map(MappingUtils::mapEntityAsOwner)    // map for exposition layer
+                   .flatMap(petDao::populatePetsForOwner); // populate pets for each owner
+    }
     
     /**
      * Retrieve all owners from the database.

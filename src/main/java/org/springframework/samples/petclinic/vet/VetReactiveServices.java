@@ -142,6 +142,50 @@ public class VetReactiveServices implements InitializingBean {
         return removeVetSpecialty(oldValue).then(addVetSpecialty(newValue));
     }
 
-    
-    
+    // --- Operations on Vet's Specialty Assignment ---
+
+    /**
+     * Assign a specialty to a specific vet.
+     * Reads the full entity, modifies the specialties set, then upserts
+     * to avoid overwriting other fields (firstName, lastName).
+     *
+     * @param vetId
+     *      unique identifier of the vet
+     * @param specialty
+     *      specialty name to assign
+     * @return
+     *      the updated vet
+     */
+    public Mono<Vet> assignSpecialty(@NotBlank String vetId, @NotBlank String specialty) {
+        return findVetById(vetId)
+               .map(vet -> {
+                   vet.getSpecialties().add(new VetSpecialty(specialty));
+                   return vet;
+               })
+               .flatMap(this::createVet);
+    }
+
+    /**
+     * Remove a specialty from a specific vet.
+     * Reads the full entity, modifies the specialties set, then upserts
+     * to avoid overwriting other fields (firstName, lastName).
+     *
+     * @param vetId
+     *      unique identifier of the vet
+     * @param specialty
+     *      specialty name to remove
+     * @return
+     *      the updated vet
+     */
+    public Mono<Vet> removeSpecialty(@NotBlank String vetId, @NotBlank String specialty) {
+        return findVetById(vetId)
+               .map(vet -> {
+                   vet.getSpecialties().removeIf(s -> s.getName().equals(specialty));
+                   return vet;
+               })
+               .flatMap(this::createVet);
+    }
+
+
+
 }

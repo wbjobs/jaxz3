@@ -178,6 +178,68 @@ public class VetReactiveController {
         return vetServices.deleteVetById(vetId)
                           .map(v -> new ResponseEntity<Void>(HttpStatus.NO_CONTENT));
     }
+
+    /**
+     * Assign a specialty to a specific veterinarian.
+     * Reads the full entity, modifies the specialties set, then upserts
+     * to preserve other fields.
+     *
+     * @param vetId
+     *      veterinarian unique identifier
+     * @param specialty
+     *      specialty name to assign
+     * @return
+     *      the updated vet
+     */
+    @PutMapping(value = "/{vetId}/specialties/{specialty}", produces = APPLICATION_JSON_VALUE)
+    @ApiOperation(value= "Assign a specialty to a veterinarian", response=Vet.class)
+    @ApiResponses({
+        @ApiResponse(code = 200, message= "The specialty has been assigned to the veterinarian"),
+        @ApiResponse(code = 400, message= "The uid was not a valid UUID"),
+        @ApiResponse(code = 404, message= "The veterinarian was not found"),
+        @ApiResponse(code = 500, message= "Internal technical error") })
+    public Mono<ResponseEntity<Vet>> assignSpecialty(
+            @PathVariable("vetId") @Parameter(
+                required = true, example = "1ff2fbd9-bbb0-4cc1-ba37-61966aa7c5e6",
+                description = "Unique identifier of a Veterinarian") String vetId,
+            @PathVariable("specialty") @Parameter(
+                required = true, example = "surgery",
+                description = "Specialty name to assign") @NotBlank String specialty) {
+        LOGGER.info("Assigning specialty {} to vet {}", specialty, vetId);
+        return vetServices.assignSpecialty(vetId, specialty)
+                          .map(ResponseEntity::ok);
+    }
+
+    /**
+     * Remove a specialty from a specific veterinarian.
+     * Reads the full entity, modifies the specialties set, then upserts
+     * to preserve other fields.
+     *
+     * @param vetId
+     *      veterinarian unique identifier
+     * @param specialty
+     *      specialty name to remove
+     * @return
+     *      the updated vet
+     */
+    @DeleteMapping(value = "/{vetId}/specialties/{specialty}", produces = APPLICATION_JSON_VALUE)
+    @ApiOperation(value= "Remove a specialty from a veterinarian", response=Vet.class)
+    @ApiResponses({
+        @ApiResponse(code = 200, message= "The specialty has been removed from the veterinarian"),
+        @ApiResponse(code = 400, message= "The uid was not a valid UUID"),
+        @ApiResponse(code = 404, message= "The veterinarian was not found"),
+        @ApiResponse(code = 500, message= "Internal technical error") })
+    public Mono<ResponseEntity<Vet>> removeSpecialty(
+            @PathVariable("vetId") @Parameter(
+                required = true, example = "1ff2fbd9-bbb0-4cc1-ba37-61966aa7c5e6",
+                description = "Unique identifier of a Veterinarian") String vetId,
+            @PathVariable("specialty") @Parameter(
+                required = true, example = "surgery",
+                description = "Specialty name to remove") @NotBlank String specialty) {
+        LOGGER.info("Removing specialty {} from vet {}", specialty, vetId);
+        return vetServices.removeSpecialty(vetId, specialty)
+                          .map(ResponseEntity::ok);
+    }
     
     private ResponseEntity<Vet> mapVetAsHttpResponse(UriComponentsBuilder ucBuilder, Vet created) {
         return ResponseEntity.created(ucBuilder.path("/api/vets/{id}")

@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mvn -q -DskipTests compile)",
+      "Bash(java -version)",
+      "Bash(echo ---JAVA_HOME=$JAVA_HOME)",
+      "Read(//c//**)",
+      "Read(//d/developSoftWare/Java/**)",
+      "Read(//c/Program Files/**)",
+      "Bash(where java:*)"
+    ]
+  }
+}

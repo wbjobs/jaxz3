@@ -139,6 +139,29 @@ public class PetReactiveServices implements InitializingBean {
         return refDao.removeFromReferenceList(PET_TYPE, value);
     }
 
+    /**
+     * Replace the whole pet type reference list in a single batch.
+     *
+     * All old values are removed first (the list goes through a possibly empty
+     * state), then the new values are added. During that intermediate state
+     * {@link #findAllPetTypes()} still returns a valid (possibly empty) set and
+     * never fails.
+     *
+     * @param newValues
+     *      the new set of pet type names (null/blank entries are ignored)
+     * @return
+     *      the resulting set of pet types once the list has been replaced
+     */
+    public Mono<Set<PetType>> replaceAllPetTypes(Set<String> newValues) {
+        Set<String> targets = (newValues == null) ? new HashSet<>() : newValues;
+        return refDao.saveList(PET_TYPE, new HashSet<>())
+                     .thenMany(Flux.fromIterable(targets)
+                                   .filter(Objects::nonNull)
+                                   .filter(value -> !value.trim().isEmpty()))
+                     .flatMap(value -> refDao.addToReferenceList(PET_TYPE, value))
+                     .then(findAllPetTypes());
+    }
+
     
     
 }

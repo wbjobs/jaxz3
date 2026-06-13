@@ -90,11 +90,22 @@ public class PetTypeReactiveController {
     
     @PutMapping(value = "/{petTypeId}", produces = APPLICATION_JSON_VALUE)
     public Mono<ResponseEntity<PetType>> updatePetType(
-            @PathVariable("petTypeId") String name, 
+            @PathVariable("petTypeId") String name,
             @RequestBody PetType petType) {
         petType.setId(petType.getName());
         return petServices.replacePetType(name, petType.getName())
                           .map(ResponseEntity::ok);
+    }
+
+    @PutMapping(value = "/batch", produces = APPLICATION_JSON_VALUE)
+    @ApiOperation(value= "Replace the whole list of pet types in a single batch",
+                  response=PetType.class)
+    @ApiResponses({
+        @ApiResponse(code = 200, message= "The pet type list has been replaced"),
+        @ApiResponse(code = 500, message= "Internal technical error") })
+    public Mono<ResponseEntity<Set<PetType>>> replaceAllPetTypes(
+            @RequestBody Set<String> petTypes) {
+        return petServices.replaceAllPetTypes(petTypes).map(ResponseEntity::ok);
     }
     
     @DeleteMapping(value = "/{petTypeId}", produces = APPLICATION_JSON_VALUE)

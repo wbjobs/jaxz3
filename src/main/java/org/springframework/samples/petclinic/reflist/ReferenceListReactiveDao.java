@@ -6,6 +6,7 @@ import static com.datastax.oss.driver.api.querybuilder.QueryBuilder.selectFrom;
 import static com.datastax.oss.driver.api.querybuilder.QueryBuilder.update;
 import static com.datastax.oss.driver.api.querybuilder.SchemaBuilder.createTable;
 
+import java.util.HashSet;
 import java.util.Set;
 
 import javax.annotation.PreDestroy;
@@ -124,7 +125,11 @@ public class ReferenceListReactiveDao implements InitializingBean {
      */
     public Mono<Set<String>> findReferenceList(String listName) {
         return Mono.from(cqlSession.executeReactive(psReadList.bind(listName)))
-                   .map(rr -> rr.getSet(REFLIST_ATT_VALUES, String.class));
+                   .map(rr -> {
+                       Set<String> values = rr.getSet(REFLIST_ATT_VALUES, String.class);
+                       return values == null ? new HashSet<String>() : values;
+                   })
+                   .defaultIfEmpty(new HashSet<>());
     }
     
     /**
